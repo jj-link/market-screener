@@ -1,0 +1,12 @@
+sequenceDiagram
+  autonumber
+  participant BT as Backtester
+  participant Ind as Indicator
+  participant Rules as StratRules
+
+  BT->>Ind: indicator frame with trigger column
+  Ind-->>BT: Trigger dates list
+  BT->>Rules: apply entry/exit rules
+  Rules-->>BT: trades/events
+  BT->>BT: compute returns, forward returns, summary
+  BT-->>Caller: BacktestResult (events, summary)

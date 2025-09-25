@@ -1,0 +1,77 @@
+classDiagram
+  direction LR
+
+  class DataProvider {
+    <<interface>>
+    +get_price_history(symbol: str, start: date|None, end: date|None) : PriceFrame
+    +get_metadata(symbol: str) : TickerMeta
+  }
+  class YFinanceDataProvider {
+    +get_price_history(...)
+    +get_metadata(...)
+    -_session
+  }
+  DataProvider <|.. YFinanceDataProvider
+
+  class UniverseProvider {
+    +load(name: str) : list~str~
+    +apply_filters(symbols: list~str~, rules: FilterRules, dp: DataProvider) : list~str~
+  }
+
+  class Preprocessor {
+    +to_log(df: PriceFrame) : PriceFrame
+    +smooth(df: PriceFrame, method: str="savgol", **kwargs) : PriceFrame
+    +validate(df: PriceFrame, min_years: int) : None
+  }
+
+  class PatternDetector {
+    +find_structure(df: PriceFrame) : StructurePts
+    +compute_metrics(df: PriceFrame, pts: StructurePts, params) : PatternMetrics
+  }
+
+  class MomentumFilter {
+    +compute(df: PriceFrame, windows: MomWindows) : Indicators
+    +passes(ind: Indicators, params: MomParams) : bool
+  }
+
+  class Indicator {
+    +compute(df: PriceFrame, params) : IndicatorFrame
+  }
+
+  class Scorer {
+    +score(metrics: PatternMetrics, ind: Indicators, params) : float
+    +unfinished(metrics: PatternMetrics, params) : bool
+  }
+
+  class Backtester {
+    +forward_returns(df: PriceFrame, triggers: list~date~, horizons: list~int~) : ForwardReturns
+    +run_strategy(df: PriceFrame, indicator: IndicatorFrame, rules: StratRules) : BacktestResult
+  }
+
+  class Plotter {
+    +symbol_overview(df: PriceFrame, ind: IndicatorFrame, pts: StructurePts, outpath: str) : None
+    +top_board(results: list~TickerResult~, outpath: str) : None
+  }
+
+  class Reporter {
+    +write_results(results: list~TickerResult~, outdir: str) : str
+    +write_triggers(results: list~TickerResult~, outdir: str) : str
+    +write_indicator(symbol: str, ind: IndicatorFrame, outdir: str) : str
+    +write_backtest(bt: BacktestResult, outdir: str) : dict
+  }
+
+  class ScreenerService {
+    +run(universe: str, params: ScanParams) : ScanResult
+    +indicator_only(universe: str, params) : ScanResult
+  }
+
+  ScreenerService --> DataProvider
+  ScreenerService --> UniverseProvider
+  ScreenerService --> Preprocessor
+  ScreenerService --> PatternDetector
+  ScreenerService --> MomentumFilter
+  ScreenerService --> Indicator
+  ScreenerService --> Scorer
+  ScreenerService --> Backtester
+  ScreenerService --> Plotter
+  ScreenerService --> Reporter
